@@ -73,7 +73,7 @@ POSTGRESQL = {
     },
     "CONTAINER_CONNECTION_ENVIRONMENT_VARIABLES": {
         "db": {
-            "SQLALCHEMY_DATABASE_URI": "postgresql+psycopg2://invenio:invenio@localhost:5432/invenio"
+            "SQLALCHEMY_DATABASE_URI": "postgresql+psycopg://invenio:invenio@localhost:5432/invenio"
         }
     },
 }
