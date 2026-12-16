@@ -3,10 +3,16 @@
     SPDX-FileCopyrightText: 2023-2026 Graz University of Technology.
     SPDX-FileCopyrightText: 2024-2026 TU Wien.
     SPDX-FileCopyrightText: 2026 KTH Royal Institute of Technology.
+    SPDX-FileCopyrightText: 2026 Northwestern University.
     SPDX-License-Identifier: MIT
 
 Changes
 =======
+
+Version v0.13.1 (released 2026-12-17)
+
+- build: bump mininum required Python to 3.11
+- ci: switch to common workflow
 
 Version v0.13.0 (released 2026-11-03)
 
