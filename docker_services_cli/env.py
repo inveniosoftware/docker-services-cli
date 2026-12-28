@@ -63,6 +63,22 @@ def _load_or_set_env(services_version, default_version):
     # e.g. the ES_7_LATEST string from env, need a second get.
     major_version_from_env = os.environ.get(version_from_env)
 
+    # Accept the same service+version shorthand used by the CLI (for example,
+    # ``elasticsearch7``) when it is supplied through ``*_VERSION``.  The
+    # environment is populated with aliases such as ``ELASTICSEARCH_7_LATEST``
+    # before this function runs, so resolve the shorthand to that alias and
+    # keep the existing validation path below.
+    service_name = services_version.removesuffix("_VERSION").lower()
+    if version_from_env.lower().startswith(service_name):
+        version_suffix = version_from_env[len(service_name) :].lstrip("-_.")
+        if version_suffix and version_suffix[0].isdigit():
+            service_version_alias = (
+                f"{service_name.upper()}_{version_suffix}_LATEST"
+            )
+            major_version_from_env = os.environ.get(
+                service_version_alias, major_version_from_env
+            )
+
     if not version_from_env:
         os.environ[services_version] = default_version
 
