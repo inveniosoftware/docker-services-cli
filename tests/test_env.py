@@ -55,6 +55,16 @@ def test_load_or_set_env_from_string():
     del os.environ["TEST_VERSION_DEFAULT"]
 
 
+def test_load_or_set_env_from_service_and_version_name(monkeypatch):
+    """Resolve the service+version shorthand accepted by the CLI."""
+    monkeypatch.setenv("ELASTICSEARCH_7_LATEST", "7.10.2")
+    monkeypatch.setenv("ELASTICSEARCH_VERSION", "elasticsearch7")
+
+    _load_or_set_env("ELASTICSEARCH_VERSION", "ELASTICSEARCH_7_LATEST")
+
+    assert os.environ["ELASTICSEARCH_VERSION"] == "7.10.2"
+
+
 def test_setversion_not_set():
     """Tests the loading when it results in a system exit."""
     os.environ["TEST_VERSION_DEFAULT"] = "TEST_NOT_EXISTING"
