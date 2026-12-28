@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from .config import SERVICE_TYPES
+from .config import DOCKER_SERVICES_FILEPATH, SERVICE_TYPES
 from .env import (
     normalize_service_name,
     override_default_env,
@@ -22,6 +22,11 @@ def _get_module_path():
     """Gets the path in which the module is installed."""
     parent_path = Path(__file__).parent
     return str(parent_path)
+
+
+def _get_default_filepath():
+    """Gets the path to the bundled docker compose file."""
+    return str(Path(__file__).parent / DOCKER_SERVICES_FILEPATH)
 
 
 def env_output(env_set_command):
@@ -127,8 +132,8 @@ class ServicesCtx(object):
     "--filepath",
     "-f",
     required=False,
-    default=f"{_get_module_path()}/docker-services.yml",
-    type=click.Path(exists=True),
+    default=_get_default_filepath,
+    type=click.Path(exists=True, dir_okay=False),
     help="Path to a docker compose file with the desired services definition.",
 )
 @click.option(

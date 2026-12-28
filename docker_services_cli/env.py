@@ -53,6 +53,22 @@ def _is_version(version):
         return False
 
 
+def _version_from_service_string(service_string):
+    """Resolve a ``service`` + ``version`` string to its default version.
+
+    For example ``elasticsearch7`` resolves to the value configured for
+    ``ELASTICSEARCH_7_LATEST``. Returns ``None`` when the string cannot be
+    resolved, so callers can decide whether to report an error.
+    """
+    service_name = normalize_service_name(service_string)
+    if not service_name or service_string == service_name:
+        return None
+
+    version_suffix = service_string.replace(service_name, "", 1)
+    env_var_with_version = f"{service_name.upper()}_{version_suffix}_LATEST"
+    return SERVICES_ALL_DEFAULT_VERSIONS.get(env_var_with_version)
+
+
 def _load_or_set_env(services_version, default_version):
     """Set a specific service version from the environment.
 
@@ -73,6 +89,12 @@ def _load_or_set_env(services_version, default_version):
         _is_version(major_version_from_env) or major_version_from_env == "latest"
     ):
         os.environ[services_version] = major_version_from_env
+
+    elif _version_from_service_string(version_from_env):
+        # A service+version string (e.g. "elasticsearch7") can also be set
+        # through the environment. Resolve it with the same lookup used by
+        # ``override_default_env`` so both configuration paths agree (#22).
+        os.environ[services_version] = _version_from_service_string(version_from_env)
 
     else:
         click.secho(
@@ -95,17 +117,13 @@ def override_default_env(services_to_override=None):
         for service_name in SERVICES:
             for service_override in services_to_override:
                 if service_name in service_override:
-                    service_override_version = service_override.replace(
-                        service_name, ""
-                    )
-                    env_var_with_version = (
-                        f"{service_name.upper()}_{service_override_version}_LATEST"
-                    )
-                    if SERVICES_ALL_DEFAULT_VERSIONS.get(env_var_with_version):
-                        os.environ[f"{service_name.upper()}_VERSION"] = (
-                            SERVICES_ALL_DEFAULT_VERSIONS.get(env_var_with_version)
-                        )
+                    resolved_version = _version_from_service_string(service_override)
+                    if resolved_version:
+                        os.environ[f"{service_name.upper()}_VERSION"] = resolved_version
                     else:
+                        service_override_version = service_override.replace(
+                            service_name, ""
+                        )
                         available_major_versions = [
                             v.split(".")[0]
                             for v in SERVICES[service_name]["DEFAULT_VERSIONS"].values()

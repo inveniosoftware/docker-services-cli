@@ -7,10 +7,11 @@ import os
 
 import pytest
 
-from docker_services_cli.config import SERVICES
+from docker_services_cli.config import SERVICES, SERVICES_ALL_DEFAULT_VERSIONS
 from docker_services_cli.env import (
     _is_version,
     _load_or_set_env,
+    _version_from_service_string,
     override_default_env,
     set_env,
 )
@@ -102,3 +103,59 @@ def test_override_default_service_versions(
     set_env()  # set default environment
     override_default_env([service_and_version_string])
     assert os.getenv(envvar) == expected_value
+
+
+@pytest.mark.parametrize(
+    "service_string,expected",
+    [
+        ("elasticsearch7", "ELASTICSEARCH_7_LATEST"),
+        ("mysql8", "MYSQL_8_LATEST"),
+        ("postgresql18", "POSTGRESQL_18_LATEST"),
+        # no version suffix, or an unknown major version
+        ("elasticsearch", None),
+        ("postgresql99", None),
+        ("notaservice7", None),
+    ],
+)
+def test_version_from_service_string(service_string, expected):
+    """Service+version strings resolve through the shared lookup."""
+    assert _version_from_service_string(service_string) == (
+        SERVICES_ALL_DEFAULT_VERSIONS.get(expected) if expected else None
+    )
+
+
+def test_load_or_set_env_from_service_string(monkeypatch):
+    """A service+version string exported as *_VERSION is accepted (#22)."""
+    monkeypatch.delenv("elasticsearch7", raising=False)
+    monkeypatch.setenv("ELASTICSEARCH_VERSION", "elasticsearch7")
+
+    _load_or_set_env("ELASTICSEARCH_VERSION", "ELASTICSEARCH_7_LATEST")
+
+    assert os.environ["ELASTICSEARCH_VERSION"] == SERVICES_ALL_DEFAULT_VERSIONS[
+        "ELASTICSEARCH_7_LATEST"
+    ]
+
+
+def test_env_and_cli_paths_agree(monkeypatch):
+    """Environment and --search configurations resolve to the same version."""
+    monkeypatch.delenv("elasticsearch7", raising=False)
+    monkeypatch.setenv("ELASTICSEARCH_VERSION", "elasticsearch7")
+    _load_or_set_env("ELASTICSEARCH_VERSION", "ELASTICSEARCH_7_LATEST")
+    from_env = os.environ["ELASTICSEARCH_VERSION"]
+
+    monkeypatch.delenv("ELASTICSEARCH_VERSION")
+    override_default_env(["elasticsearch7"])
+
+    assert os.environ["ELASTICSEARCH_VERSION"] == from_env
+
+
+def test_load_or_set_env_unknown_service_string():
+    """An unknown service+version string still fails."""
+    os.environ["TEST_VERSION_DEFAULT"] = "postgresql99"
+
+    with pytest.raises(SystemExit) as ex:
+        _load_or_set_env("TEST_VERSION_DEFAULT", "2.0.0")
+
+    assert ex.value.code == 1
+
+    del os.environ["TEST_VERSION_DEFAULT"]
